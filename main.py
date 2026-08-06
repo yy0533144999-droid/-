@@ -2,28 +2,20 @@ import os
 import requests
 import sys
 
-# המפתח שלך
+# המפתח שלך ל-XAI (גרוק)
 API_KEY = "xai-cJOc8oKdHLjGqmniSZoLFcyeuii9g31WXdsDBjkZr3NPRMp7XUutdWTT4bkGIPanWIaOLSuX0BdYJ0RD"
 BASE_URL = "https://api.x.ai/v1"
 
-def process_audio_and_punctuate(audio_file_path):
-    if not os.path.exists(audio_file_path):
-        print(f"שגיאה: הקובץ '{audio_file_path}' לא נמצא.")
-        input("לחץ Enter כדי לצאת...")
-        return
-
+def clean_and_punctuate_text(input_text):
     headers = {"Authorization": f"Bearer {API_KEY}"}
-
-    print("מעבד את הקובץ ושולח למודל גרוק...")
-    
-    # טקסט לבדיקה (בהמשך נחבר את מנוע התמלול המלא)
-    raw_transcript = "שלום לכולם היום נדבר על פיתוח תוכנות ואיך אפשר לעשות את זה בצורה חכמה ומהירה"
+    print("שולח את הנתונים למודל גרוק לצורך ניקוד, פיסוק ועריכה...")
 
     chat_url = f"{BASE_URL}/chat/completions"
     prompt = (
         "אתה עורך לשוני ונקדן מקצועי. לפניך טקסט גולמי שהתקבל מתמלול אודיו בעברית. "
-        "תקן את שגיאות הכתיב, הוסף סימני פיסוק מלאים, חלק לפסקאות, והוסף ניקוד. "
-        f"הנה הטקסט:\n\n{raw_transcript}"
+        "תקן את שגיאות הכתיב, הוסף סימני פיסוק מלאים, חלק לפסקאות, והוסף ניקוד מדויק. "
+        "החזר אך ורק את הטקסט המתוקן ללא הערות נוספות.\n\n"
+        f"הטקסט לטיפול:\n{input_text}"
     )
 
     payload = {
@@ -44,20 +36,24 @@ def process_audio_and_punctuate(audio_file_path):
             with open(output_file, "w", encoding="utf-8") as f:
                 f.write(final_text)
             
-            print("\n--- תוצאה סופית ---")
-            print(final_text)
-            print(f"\nהקובץ נשמר בהצלחה ב: {output_file}")
+            print("\n--- תוצאה סופית נשמרה בהצלחה ---")
+            print(output_file)
+            return final_text
         else:
             print(f"שגיאת API: {response.status_code} - {response.text}")
+            return None
     except Exception as e:
         print(f"אירעה שגיאה: {e}")
-    
-    input("\nלחץ Enter כדי לצאת...")
+        return None
 
 if __name__ == "__main__":
-    if len(sys.argv) > 1:
-        file_to_process = sys.argv[1]
+    # בדיקה האם המשתמש סיפק קובץ טקסט עם מילים גולמיות
+    if len(sys.argv) > 1 and os.path.exists(sys.argv[1]):
+        file_path = sys.argv[1]
+        with open(file_path, "r", encoding="utf-8") as f:
+            raw_data = f.read()
     else:
-        file_to_process = "sample.mp3"
-        
-    process_audio_and_punctuate(file_to_process)
+        # טקסט ברירת מחדל לבדיקה ראשונית
+        raw_data = "שלום כאן נציג השירות רציתי לדעת האם קיבלת את ההודעה ששלחתי אתמול בקשר למערכת הטלפונית"
+
+    clean_and_punctuate_text(raw_data)
